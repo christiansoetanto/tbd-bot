@@ -294,3 +294,63 @@ groups:
             healthchecks.io will alert on silence that has nothing to do with the
             host. Check tbd_bot_external_heartbeat_total{result="error"} and
             confirm the ping URL still exists.
+
+      # A lost day was only found by reading the file list by hand. The
+      # catch-up runs at the start, at 00:00 and at 06:00 UTC, so a day that is
+      # still missing on the next day failed all of them. age="older" leaves
+      # out today, which makes the 24 hours independent of restarts: a 24h
+      # `for` would start again at each deploy.
+      - uid: tbd-bot-readings-missing
+        title: tbd-bot Office of Readings has missing days
+        condition: C
+        for: 5m
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: prometheus
+            model:
+              editorMode: code
+              expr: tbd_bot_office_of_readings_missing_days{age="older"}
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params: [0]
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params: [C]
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+        # There is no series until the first catch-up run after a start, and
+        # tbd-bot-target-down already owns "the bot is absent".
+        noDataState: OK
+        execErrState: Alerting
+        labels:
+          severity: warning
+        annotations:
+          summary: The readings repository misses {{ $values.A }} day(s) of the last 14 days.
+          description: >-
+            Each day failed for more than 24 hours. Search `docker logs tbd-bot`
+            for "office of readings for". "no second reading found" means that
+            iBreviary has no text for that day; the alert then stops when the day
+            leaves the 14 day window. For other errors, fix the cause; the next
+            catch-up run fills the days.

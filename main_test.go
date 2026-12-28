@@ -551,6 +551,39 @@ func TestAlertingProvisioned(t *testing.T) {
 	}
 }
 
+// A lost day of the Office of Readings made no signal at all. The rule must look
+// at the days that are late, not at today, and must stay quiet while the bot has
+// not checked yet: tbd-bot-target-down owns an absent bot.
+func TestReadingsMissingProvisioned(t *testing.T) {
+	rules, err := os.ReadFile("grafana/provisioning/alerting/rules.yml")
+	if err != nil {
+		t.Fatalf("failed to read rules.yml: %v", err)
+	}
+	_, rule, found := strings.Cut(string(rules), "- uid: tbd-bot-readings-missing")
+	if !found {
+		t.Fatal("rules.yml has no rule for missing Office of Readings days")
+	}
+	rule, _, _ = strings.Cut(rule, "\n      - uid:")
+	for _, sub := range []string{
+		`expr: tbd_bot_office_of_readings_missing_days{age="older"}`,
+		"params: [0]",
+		"type: gt",
+		"noDataState: OK",
+	} {
+		if !strings.Contains(rule, sub) {
+			t.Errorf("missing-days rule has no %q", sub)
+		}
+	}
+
+	dashboard, err := os.ReadFile("grafana/provisioning/dashboards/bot-dashboard.json")
+	if err != nil {
+		t.Fatalf("failed to read dashboard: %v", err)
+	}
+	if !strings.Contains(string(dashboard), "tbd_bot_office_of_readings_missing_days") {
+		t.Error("dashboard has no panel for the missing days")
+	}
+}
+
 func TestDocumentation_GrafanaAndRunnerSecurity(t *testing.T) {
 	readmeBytes, err := os.ReadFile("README.md")
 	if err != nil {

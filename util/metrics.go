@@ -55,6 +55,13 @@ var (
 		Help: "Total number of handler requests processed.",
 	}, []string{"handler", "status"})
 
+	// OfficeOfReadingsMissingDays has no series until the first catch-up run
+	// has looked at the repository, so "not checked yet" does not read as 0.
+	OfficeOfReadingsMissingDays = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "tbd_bot_office_of_readings_missing_days",
+		Help: "Days of the catch-up window without a file in the readings repository, by age (today or older).",
+	}, []string{"age"})
+
 	registerOnce sync.Once
 )
 
@@ -78,6 +85,7 @@ func InitMetrics() {
 		prometheus.MustRegister(ExternalHeartbeatTotal)
 		prometheus.MustRegister(externalHeartbeatLastPing)
 		prometheus.MustRegister(externalHeartbeatEnabled)
+		prometheus.MustRegister(OfficeOfReadingsMissingDays)
 	})
 }
 
@@ -103,6 +111,13 @@ func IncTSUsersVetted() {
 // IncCronExecutions increments the tbd_bot_cron_executions_total counter for a given cron_name.
 func IncCronExecutions(cronName string) {
 	CronExecutionsTotal.WithLabelValues(cronName).Inc()
+}
+
+// SetOfficeOfReadingsMissingDays records the days still missing after a run.
+// Older days were due more than 24 hours ago; the alert looks only at those.
+func SetOfficeOfReadingsMissingDays(today, older int) {
+	OfficeOfReadingsMissingDays.WithLabelValues("today").Set(float64(today))
+	OfficeOfReadingsMissingDays.WithLabelValues("older").Set(float64(older))
 }
 
 // IncCMActions increments the tbd_bot_cm_actions_total counter for a given action.
