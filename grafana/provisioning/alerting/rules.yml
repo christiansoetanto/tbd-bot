@@ -346,6 +346,8 @@ groups:
         execErrState: Alerting
         labels:
           severity: warning
+          # Selects the weekly route in notification-policies.yml.
+          repeat: weekly
         annotations:
           summary: The readings repository misses {{ $values.A }} day(s) of the last 14 days.
           description: >-

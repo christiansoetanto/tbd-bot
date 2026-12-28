@@ -569,10 +569,29 @@ func TestReadingsMissingProvisioned(t *testing.T) {
 		"params: [0]",
 		"type: gt",
 		"noDataState: OK",
+		"repeat: weekly",
 	} {
 		if !strings.Contains(rule, sub) {
 			t.Errorf("missing-days rule has no %q", sub)
 		}
+	}
+
+	// Only this alert may repeat weekly. An outage must keep the 4 hours.
+	if n := strings.Count(string(rules), "repeat: weekly"); n != 1 {
+		t.Errorf("%d rules have the weekly label, want 1", n)
+	}
+	policies, err := os.ReadFile("grafana/provisioning/alerting/notification-policies.yml")
+	if err != nil {
+		t.Fatalf("failed to read notification-policies.yml: %v", err)
+	}
+	root, child, found := strings.Cut(string(policies), "    routes:\n")
+	if !found || !strings.Contains(root, "repeat_interval: 4h") {
+		t.Error("the default route must repeat every 4h and have a child route")
+	}
+	if strings.Count(child, "- receiver:") != 1 ||
+		!strings.Contains(child, `- [repeat, "=", weekly]`) ||
+		!strings.Contains(child, "repeat_interval: 7d") {
+		t.Errorf("want one child route for repeat=weekly with 7d, got:\n%s", child)
 	}
 
 	dashboard, err := os.ReadFile("grafana/provisioning/dashboards/bot-dashboard.json")
