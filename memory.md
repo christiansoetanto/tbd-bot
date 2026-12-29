@@ -21,6 +21,9 @@
    - Identifies Holy Days of Obligation, Feasts, and Solemnities. (Note: The logic to `@mention` Latin Catholics for HDOs is currently hard-disabled in code).
 3. **Office of Readings (`util/office_of_readings.go`)**: 
    - Scrapes `ibreviary.com` using `goquery`. Extracts the "SECOND READING" node, converts HTML to Markdown, strips out the Responsory, and chunks text to fit Discord's 3000-character embed limit.
+   - `dbot/office_of_readings_cron.go` posts the reading at 00:00 UTC, then writes it to the `office-of-readings` repository as `YYYY/MM/<filename>` with one direct commit (`readingsrepo/`).
+   - A catch-up fills missing days of the last 14 days after the daily job, at 06:00 UTC, and 2 minutes after a start. It never changes a present day and never posts to Discord.
+   - iBreviary answers fast but drops many new connections, so `util.Breviary` reuses one connection and retries with a growing pause.
 4. **Q&A Management & Mover (`dbot/handler/reaction_add.go`)**: 
    - Triggered manually by a moderator reacting to a question. 
    - The bot searches up to 3000 messages in the discussion channel to find the answer, builds a jump URL, posts an embed to `#answered-questions`, and **deletes** the original question.

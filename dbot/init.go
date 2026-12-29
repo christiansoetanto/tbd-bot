@@ -154,6 +154,7 @@ func (u *usecase) heartbeatCronJob(ctx context.Context) func() {
 func (u *usecase) loadAllCronJobs(ctx context.Context) {
 	const DailyCron = "@daily"
 	const FridayCron = "0 0 * * 5"
+	const ReadingsCatchUpCron = "0 6 * * *"
 	const Every5SecondCron = "@every 5s"
 	const HeartbeatCron = "@every 1m"
 	success := 0
@@ -170,19 +171,21 @@ func (u *usecase) loadAllCronJobs(ctx context.Context) {
 	} else {
 		success++
 	}
-	_, err = c.AddFunc(DailyCron, u.officeOfReadingsCronJob(ctx))
+	readings := newOfficeOfReadings(ctx)
+	_, err = c.AddFunc(DailyCron, u.officeOfReadingsCronJob(ctx, readings))
 	if err != nil {
 		logv2.Error(ctx, err, "office of readings cron job failed to load")
 	} else {
 		success++
 	}
-
-	_, err = c.AddFunc(DailyCron, u.officeOfReadingsCronJob2(ctx))
+	catchUp := officeOfReadingsCatchUpJob(ctx, readings)
+	_, err = c.AddFunc(ReadingsCatchUpCron, catchUp)
 	if err != nil {
-		logv2.Error(ctx, err, "office of readings cron job 2 failed to load")
+		logv2.Error(ctx, err, "office of readings catch-up cron job failed to load")
 	} else {
 		success++
 	}
+	time.AfterFunc(catchUpStartDelay, catchUp)
 	_, err = c.AddFunc(FridayCron, u.fridayCronJob(ctx))
 	if err != nil {
 		logv2.Error(ctx, err, "friday cron job failed to load")

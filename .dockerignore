@@ -18,3 +18,6 @@ prometheus
 # Stale tracked binary (21MB); rebuilt by `go build -o tbd-bot .` in the
 # builder stage and never read from the source tree.
 /tbd-bot
+
+# Test fixtures; `go build` never reads them.
+util/testdata

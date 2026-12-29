@@ -1,6 +1,7 @@
-# Everything routes to the single Discord contact point. There is one operator
-# and one channel, so splitting routes by severity would add configuration
-# without changing who gets woken up.
+# Everything goes to the single Discord contact point. There is one operator
+# and one channel, so routes by severity would add configuration without
+# changing who gets woken up. The one child route changes only how often an
+# alert repeats, not where it goes.
 apiVersion: 1
 
 policies:
@@ -14,3 +15,10 @@ policies:
     group_wait: 30s
     group_interval: 5m
     repeat_interval: 4h
+    routes:
+      # A day that iBreviary does not have stays missing until it leaves the 14
+      # day window, and nobody can fix it. One reminder a week is enough.
+      - receiver: discord-ops
+        object_matchers:
+          - [repeat, "=", weekly]
+        repeat_interval: 7d
